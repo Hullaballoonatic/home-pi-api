@@ -3,7 +3,7 @@
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
-  outputs = { nixpkgs, ... }:
+  outputs = { self, nixpkgs, ... }:
     let
       systems = [
         "x86_64-linux"
@@ -13,7 +13,26 @@
       ];
 
       forAllSystems = nixpkgs.lib.genAttrs systems;
+
+      pkgsFor = system:
+        import nixpkgs {
+          inherit system;
+        };
     in {
+      packages = forAllSystems (system:
+        let
+          pkgs = pkgsFor system;
+        in {
+          default = pkgs.rustPlatform.buildRustPackage {
+            pname = "home-pi-api";
+            version = "0.1.0";
+
+            src = self;
+
+            cargoLock.lockFile = ./Cargo.lock;
+          };
+        });
+
       devShells = forAllSystems (system:
         let
           pkgs = import nixpkgs { inherit system; };
