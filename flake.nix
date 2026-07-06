@@ -11,17 +11,10 @@
         "x86_64-darwin"
         "aarch64-darwin"
       ];
-
-      forAllSystems = nixpkgs.lib.genAttrs systems;
-
-      pkgsFor = system:
-        import nixpkgs {
-          inherit system;
-        };
     in {
-      packages = forAllSystems (system:
+      packages = nixpkgs.lib.genAttrs systems (system:
         let
-          pkgs = pkgsFor system;
+          pkgs = import nixpkgs { inherit system; };
         in {
           default = pkgs.rustPlatform.buildRustPackage {
             pname = "home-pi-api";
@@ -33,7 +26,7 @@
           };
         });
 
-      devShells = forAllSystems (system:
+      devShells = nixpkgs.lib.genAttrs systems (system:
         let
           pkgs = import nixpkgs { inherit system; };
         in {
