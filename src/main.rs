@@ -1,25 +1,27 @@
-use actix_web::{web, App, HttpServer, Responder};
 use std::process::Command;
+use axum::{http::StatusCode, response::Html, routing::get, Router};
 
-async fn wake_desktop() -> impl Responder {
-    Command::new("wake-desktop")
+const MAC: &str = "a8:a1:59:6f:72:d5";
+
+async fn wake_desktop() -> Result<Html<&'static str>, StatusCode> {
+    Command::new("wakeonlan")
+        .arg(MAC)
         .status()
-        .map(|_| "Desktop awoken!")
+        .map(|_| Html("desktop awoken"))
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)
 }
 
-#[actix_web::main]
-async fn main() -> std::io::Result<()> {
-    HttpServer::new(|| {
-        App::new().service(
-            web::scope("/api/v1")
-                .service(
-                    web::scope("/desktop")
-                        .route("/wake", web::get().to(wake_desktop))
-                )
-        )
-    })
-    .bind(("0.0.0.0", 8787))?
-    .run()
-    .await
+#[tokio::main(flavor = "current_thread")]
+async fn main() {
+    let app = Router::new()
+        .route("/api/v1/desktop/wake", get(wake_desktop));
+
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:3000")
+        .await
+        .unwrap();
+
+    axum::serve(listener, app)
+        .await
+        .unwrap();
 }
 
